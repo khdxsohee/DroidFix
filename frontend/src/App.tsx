@@ -177,7 +177,7 @@ export default function App() {
       return;
     }
     try {
-      const dir = await SaveDirectory({ title: "Choose backup folder" });
+      const dir = await OpenDirectory({ title: "Choose backup folder" });
       if (!dir) return;
       setMessage("Backing up /sdcard ... this can take a while");
       const out = await BackupMedia(selected.serial, dir);
@@ -210,11 +210,7 @@ export default function App() {
         filters: [{ pattern: "*.img" }, { pattern: "*.elf" }, { pattern: "*.mbn" }],
       });
       if (!file) return;
-      const ok = await ConfirmDialog(
-        `Flash "${partition}" partition with this image? Wrong firmware can brick the device.`,
-        { title: "Confirm flash", type: "warning" }
-      );
-      if (!ok) return;
+      if (!window.confirm(`Flash "${partition}" partition? Wrong firmware can brick the device.`)) return;
       setMessage(`Flashing ${partition}...`);
       const out = await FastbootFlash(selected.serial, partition, file);
       setMessage(String(out).trim() || "Flash complete");
@@ -231,11 +227,7 @@ export default function App() {
     try {
       const file = await OpenFile({ title: "Select update zip", filters: [{ pattern: "*.zip" }] });
       if (!file) return;
-      const ok = await ConfirmDialog(
-        "Flash this update zip in fastboot mode? Wrong firmware can brick the device.",
-        { title: "Confirm flash", type: "warning" }
-      );
-      if (!ok) return;
+      if (!window.confirm("Flash this update zip? Wrong firmware can brick the device.")) return;
       setMessage("Flashing update zip...");
       const out = await FastbootUpdate(selected.serial, file);
       setMessage(String(out).trim() || "Update complete");
