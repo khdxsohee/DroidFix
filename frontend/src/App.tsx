@@ -37,10 +37,9 @@ import {
   BackupMedia,
   FastbootFlash,
   FastbootUpdate,
+  PickFile,
+  PickDirectory,
 } from "../wailsjs/go/main/App";
-
-// @ts-ignore
-import { OpenFile, OpenDirectory } from "../wailsjs/runtime/runtime";
 
 type Tab = "device" | "drivers" | "apps" | "flash" | "report";
 
@@ -161,7 +160,7 @@ export default function App() {
       return;
     }
     try {
-      const file = await OpenFile({ title: "Select APK", filters: [{ pattern: "*.apk" }] });
+      const file = await PickFile("Select APK", "*.apk");
       if (!file) return;
       setMessage(`Installing ${file}...`);
       const out = await InstallAPK(selected.serial, file);
@@ -177,7 +176,7 @@ export default function App() {
       return;
     }
     try {
-      const dir = await OpenDirectory({ title: "Choose backup folder" });
+      const dir = await PickDirectory("Choose backup folder");
       if (!dir) return;
       setMessage("Backing up /sdcard ... this can take a while");
       const out = await BackupMedia(selected.serial, dir);
@@ -189,7 +188,7 @@ export default function App() {
 
   async function pickDriver() {
     try {
-      const file = await OpenFile({ title: "Select driver .inf", filters: [{ pattern: "*.inf" }] });
+      const file = await PickFile("Select driver", "*.inf");
       if (!file) return;
       setMessage("Installing driver...");
       const out = await InstallWindowsDriver(file);
@@ -205,10 +204,7 @@ export default function App() {
       return;
     }
     try {
-      const file = await OpenFile({
-        title: "Select partition image",
-        filters: [{ pattern: "*.img" }, { pattern: "*.elf" }, { pattern: "*.mbn" }],
-      });
+      const file = await PickFile("Select partition image", "*.img;*.elf;*.mbn");
       if (!file) return;
       if (!window.confirm(`Flash "${partition}" partition? Wrong firmware can brick the device.`)) return;
       setMessage(`Flashing ${partition}...`);
@@ -225,7 +221,7 @@ export default function App() {
       return;
     }
     try {
-      const file = await OpenFile({ title: "Select update zip", filters: [{ pattern: "*.zip" }] });
+      const file = await PickFile("Select update zip", "*.zip");
       if (!file) return;
       if (!window.confirm("Flash this update zip? Wrong firmware can brick the device.")) return;
       setMessage("Flashing update zip...");

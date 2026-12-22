@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 var packageRegex = regexp.MustCompile(`^[A-Za-z0-9._]+$`)
@@ -895,3 +897,30 @@ const reportTemplate = `<!doctype html>
 </body>
 </html>
 `
+
+// -----------------------------
+// File dialogs (Wails v2)
+// -----------------------------
+
+func (a *App) PickFile(title string, filter string) (string, error) {
+	file, err := wailsruntime.OpenFileDialog(a.ctx, wailsruntime.OpenDialogOptions{
+		Title: title,
+		Filters: []wailsruntime.FileFilter{
+			{DisplayName: filter, Pattern: filter},
+		},
+	})
+	if err != nil {
+		return "", err
+	}
+	return file, nil
+}
+
+func (a *App) PickDirectory(title string) (string, error) {
+	dir, err := wailsruntime.OpenDirectoryDialog(a.ctx, wailsruntime.OpenDialogOptions{
+		Title: title,
+	})
+	if err != nil {
+		return "", err
+	}
+	return dir, nil
+}

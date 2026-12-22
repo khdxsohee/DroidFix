@@ -46,6 +46,14 @@ export function ListPackages(arg1) {
   return window['go']['main']['App']['ListPackages'](arg1);
 }
 
+export function PickDirectory(arg1) {
+  return window['go']['main']['App']['PickDirectory'](arg1);
+}
+
+export function PickFile(arg1, arg2) {
+  return window['go']['main']['App']['PickFile'](arg1, arg2);
+}
+
 export function RebootADB(arg1, arg2) {
   return window['go']['main']['App']['RebootADB'](arg1, arg2);
 }
