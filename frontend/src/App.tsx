@@ -40,7 +40,7 @@ import {
 } from "../wailsjs/go/main/App";
 
 // @ts-ignore
-import { OpenFile, SaveDirectory, ConfirmDialog } from "../wailsjs/runtime/runtime";
+import { OpenFile, OpenDirectory } from "../wailsjs/runtime/runtime";
 
 type Tab = "device" | "drivers" | "apps" | "flash" | "report";
 
@@ -134,11 +134,7 @@ export default function App() {
   async function debloat(pkg: string) {
     if (!selected?.serial) return;
     try {
-      const ok = await ConfirmDialog(`Disable ${pkg} for the current user?`, {
-        title: "Confirm debloat",
-        type: "warning",
-      });
-      if (!ok) return;
+      if (!window.confirm(`Disable ${pkg} for the current user?`)) return;
       setMessage(`Disabling ${pkg}...`);
       await DebloatPackage(selected.serial, pkg);
       setMessage(`Disabled ${pkg}`);
