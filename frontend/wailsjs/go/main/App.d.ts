@@ -10,11 +10,17 @@ export function DetectDevices():Promise<Array<main.Device>>;
 
 export function DetectUsbDevices():Promise<Array<main.WindowsUsbDevice>>;
 
+export function DiscoverWireless():Promise<Array<main.WirelessService>>;
+
+export function EnableTcpip(arg1:string,arg2:string):Promise<string>;
+
 export function ExportReportHTML(arg1:main.DiagnosticReport,arg2:string):Promise<string>;
 
 export function FastbootFlash(arg1:string,arg2:string,arg3:string):Promise<string>;
 
 export function FastbootUpdate(arg1:string,arg2:string):Promise<string>;
+
+export function GetDeviceIp(arg1:string):Promise<string>;
 
 export function GetDiagnostics(arg1:string):Promise<main.DiagnosticReport>;
 
@@ -33,3 +39,9 @@ export function RebootADB(arg1:string,arg2:string):Promise<string>;
 export function RebootFastboot(arg1:string,arg2:string):Promise<string>;
 
 export function RestorePackage(arg1:string,arg2:string):Promise<string>;
+
+export function WirelessConnect(arg1:string):Promise<string>;
+
+export function WirelessDisconnect(arg1:string):Promise<string>;
+
+export function WirelessPair(arg1:string,arg2:string):Promise<string>;

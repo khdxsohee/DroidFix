@@ -18,6 +18,14 @@ export function DetectUsbDevices() {
   return window['go']['main']['App']['DetectUsbDevices']();
 }
 
+export function DiscoverWireless() {
+  return window['go']['main']['App']['DiscoverWireless']();
+}
+
+export function EnableTcpip(arg1, arg2) {
+  return window['go']['main']['App']['EnableTcpip'](arg1, arg2);
+}
+
 export function ExportReportHTML(arg1, arg2) {
   return window['go']['main']['App']['ExportReportHTML'](arg1, arg2);
 }
@@ -28,6 +36,10 @@ export function FastbootFlash(arg1, arg2, arg3) {
 
 export function FastbootUpdate(arg1, arg2) {
   return window['go']['main']['App']['FastbootUpdate'](arg1, arg2);
+}
+
+export function GetDeviceIp(arg1) {
+  return window['go']['main']['App']['GetDeviceIp'](arg1);
 }
 
 export function GetDiagnostics(arg1) {
@@ -64,4 +76,16 @@ export function RebootFastboot(arg1, arg2) {
 
 export function RestorePackage(arg1, arg2) {
   return window['go']['main']['App']['RestorePackage'](arg1, arg2);
+}
+
+export function WirelessConnect(arg1) {
+  return window['go']['main']['App']['WirelessConnect'](arg1);
+}
+
+export function WirelessDisconnect(arg1) {
+  return window['go']['main']['App']['WirelessDisconnect'](arg1);
+}
+
+export function WirelessPair(arg1, arg2) {
+  return window['go']['main']['App']['WirelessPair'](arg1, arg2);
 }

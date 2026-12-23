@@ -96,6 +96,22 @@ export namespace main {
 	        this.detected_mode = source["detected_mode"];
 	    }
 	}
+	export class WirelessService {
+	    name: string;
+	    service: string;
+	    address: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new WirelessService(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.service = source["service"];
+	        this.address = source["address"];
+	    }
+	}
 
 }
 
