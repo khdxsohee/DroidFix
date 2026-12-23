@@ -18,6 +18,7 @@ import {
   Terminal,
   Trash2,
   Usb,
+  Wifi,
   Wrench,
   Zap,
 } from "lucide-react";
@@ -39,9 +40,15 @@ import {
   FastbootUpdate,
   PickFile,
   PickDirectory,
+  GetDeviceIp,
+  EnableTcpip,
+  WirelessPair,
+  WirelessConnect,
+  WirelessDisconnect,
+  DiscoverWireless,
 } from "../wailsjs/go/main/App";
 
-type Tab = "device" | "drivers" | "apps" | "flash" | "report";
+type Tab = "device" | "wireless" | "drivers" | "apps" | "flash" | "report";
 
 function sizeToMB(s?: string): number {
   if (!s) return 0;
@@ -69,6 +76,10 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [partition, setPartition] = useState("boot");
   const [message, setMessage] = useState("");
+  const [pairAddress, setPairAddress] = useState("");
+  const [pairCode, setPairCode] = useState("");
+  const [connectAddress, setConnectAddress] = useState("");
+  const [wirelessServices, setWirelessServices] = useState<any[]>([]);
 
   async function refresh() {
     try {
@@ -246,6 +257,74 @@ export default function App() {
     }
   }
 
+  async function pairDevice() {
+    try {
+      setMessage("Pairing with device...");
+      const out = await WirelessPair(pairAddress.trim(), pairCode.trim());
+      setMessage(String(out).trim() || "Pairing done");
+    } catch (e: any) {
+      setMessage(String(e));
+    }
+  }
+
+  async function connectWireless(addr: string) {
+    const target = addr || connectAddress.trim();
+    if (!target) {
+      setMessage("Enter address first");
+      return;
+    }
+    try {
+      setMessage(`Connecting to ${target}...`);
+      const out = await WirelessConnect(target);
+      setMessage(String(out).trim());
+      setTimeout(refresh, 1500);
+    } catch (e: any) {
+      setMessage(String(e));
+    }
+  }
+
+  async function discover() {
+    try {
+      setMessage("Scanning network for wireless debugging...");
+      const list = await DiscoverWireless();
+      const safe = Array.isArray(list) ? list : [];
+      setWirelessServices(safe);
+      setMessage(`Found ${safe.length} wireless service(s)`);
+    } catch (e: any) {
+      setMessage(String(e));
+    }
+  }
+
+  async function switchToWifi() {
+    if (!selected?.serial || selected.serial.includes(":")) {
+      setMessage("Select a USB-connected device first");
+      return;
+    }
+    try {
+      setMessage("Reading device Wi-Fi IP...");
+      const ip = await GetDeviceIp(selected.serial);
+      setMessage("Enabling TCP/IP mode...");
+      await EnableTcpip(selected.serial, "5555");
+      await new Promise((r) => setTimeout(r, 2000));
+      setMessage(`Connecting to ${ip}:5555 ...`);
+      const out = await WirelessConnect(`${ip}:5555`);
+      setMessage(String(out).trim());
+      setTimeout(refresh, 1500);
+    } catch (e: any) {
+      setMessage(String(e));
+    }
+  }
+
+  async function disconnectWireless(addr: string) {
+    try {
+      const out = await WirelessDisconnect(addr);
+      setMessage(String(out).trim() || "Disconnected");
+      setTimeout(refresh, 1000);
+    } catch (e: any) {
+      setMessage(String(e));
+    }
+  }
+
   useEffect(() => {
     refresh();
   }, []);
@@ -261,6 +340,8 @@ export default function App() {
       u.detected_mode &&
       (u.detected_mode.includes("Qualcomm") || u.detected_mode.includes("MediaTek"))
   );
+
+  const wirelessDevices = devices.filter((d) => d.serial.includes(":"));
 
   const totalMB = sizeToMB(diag?.storage_total);
   const freeMB = sizeToMB(diag?.storage_free);
@@ -299,6 +380,7 @@ export default function App() {
 
   const tabs: { id: Tab; label: string; icon: any }[] = [
     { id: "device", label: "Device", icon: Smartphone },
+    { id: "wireless", label: "Wireless", icon: Wifi },
     { id: "drivers", label: "Drivers", icon: Usb },
     { id: "apps", label: "Apps", icon: Package },
     { id: "flash", label: "Flash", icon: Zap },
@@ -393,6 +475,11 @@ export default function App() {
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
                     {d.state}
                   </span>
+                  {d.serial.includes(":") && (
+                    <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-medium text-sky-700">
+                      Wi-Fi
+                    </span>
+                  )}
                 </div>
               </button>
             ))}
@@ -517,6 +604,141 @@ export default function App() {
                   <ActionTile icon={<Trash2 size={20} />} label="Debloat" color="bg-rose-600 shadow-rose-200" onClick={() => setTab("apps")} />
                   <ActionTile icon={<PackagePlus size={20} />} label="Install APK" color="bg-orange-600 shadow-orange-200" onClick={pickApk} />
                   <ActionTile icon={<FileText size={20} />} label="Report" color="bg-red-700 shadow-red-200" onClick={exportReport} />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {tab === "wireless" && (
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+              <div className="space-y-5">
+                <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <h2 className="flex items-center gap-2 text-base font-semibold text-slate-800">
+                    <Wifi size={17} className="text-red-600" /> Pair Device (Android 11+)
+                  </h2>
+                  <p className="mt-2 text-xs leading-5 text-slate-500">
+                    Phone par Developer options → Wireless debugging ON karein, phir
+                    "Pair device with pairing code" kholein. Phone aur PC same Wi-Fi par hone chahiye.
+                  </p>
+                  <div className="mt-4 space-y-3">
+                    <input
+                      value={pairAddress}
+                      onChange={(e) => setPairAddress(e.target.value)}
+                      placeholder="Pairing address, e.g. 192.168.1.5:37871"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
+                    />
+                    <input
+                      value={pairCode}
+                      onChange={(e) => setPairCode(e.target.value)}
+                      placeholder="6-digit pairing code"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
+                    />
+                    <button
+                      onClick={pairDevice}
+                      className="flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-500"
+                    >
+                      <Wifi size={15} /> Pair Device
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <h2 className="text-base font-semibold text-slate-800">Connect</h2>
+                  <p className="mt-2 text-xs leading-5 text-slate-500">
+                    Pairing ke baad phone ki Wireless debugging screen par jo IP:port likha hai
+                    wo yahan dalen (pairing port nahi). Ya neeche Scan se khud dhoondein.
+                  </p>
+                  <div className="mt-4 flex gap-2">
+                    <input
+                      value={connectAddress}
+                      onChange={(e) => setConnectAddress(e.target.value)}
+                      placeholder="192.168.1.5:41234"
+                      className="flex-1 rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-red-500"
+                    />
+                    <button
+                      onClick={() => connectWireless("")}
+                      className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-500"
+                    >
+                      Connect
+                    </button>
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      onClick={discover}
+                      className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+                    >
+                      Scan network (mDNS)
+                    </button>
+                    <button
+                      onClick={() => disconnectWireless("")}
+                      className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+                    >
+                      Disconnect all
+                    </button>
+                  </div>
+
+                  {wirelessServices.length > 0 && (
+                    <div className="mt-4 space-y-2">
+                      {wirelessServices.map((s, i) => (
+                        <div key={i} className="flex items-center justify-between rounded-2xl border border-slate-200 px-4 py-2.5">
+                          <div>
+                            <div className="text-sm font-medium text-slate-800">{s.address}</div>
+                            <div className="text-[11px] text-slate-500">{s.name}</div>
+                          </div>
+                          <button
+                            onClick={() => connectWireless(s.address)}
+                            className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500"
+                          >
+                            Connect
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-5">
+                <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <h2 className="flex items-center gap-2 text-base font-semibold text-slate-800">
+                    <Usb size={17} className="text-red-600" /> Switch USB device to Wi-Fi
+                  </h2>
+                  <p className="mt-2 text-xs leading-5 text-slate-500">
+                    Phone ko ek dafa USB se connect karein, phir ye button dabayen. Tool khud IP
+                    parh kar TCP/IP mode on karega aur Wi-Fi par connect kar dega. Uske baad cable
+                    nikal sakte hain. Har Android version par chalta hai.
+                  </p>
+                  <button
+                    onClick={switchToWifi}
+                    className="mt-4 flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-500"
+                  >
+                    <Usb size={15} /> Enable TCP/IP & Connect
+                  </button>
+                </div>
+
+                <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <h2 className="text-base font-semibold text-slate-800">Wireless sessions</h2>
+                  <div className="mt-3 space-y-2">
+                    {wirelessDevices.length === 0 && (
+                      <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+                        No wireless session right now
+                      </div>
+                    )}
+                    {wirelessDevices.map((d, i) => (
+                      <div key={i} className="flex items-center justify-between rounded-2xl border border-slate-200 px-4 py-3">
+                        <div>
+                          <div className="text-sm font-semibold text-slate-800">{d.model || d.serial}</div>
+                          <div className="text-[11px] text-slate-500">{d.serial}</div>
+                        </div>
+                        <button
+                          onClick={() => disconnectWireless(d.serial)}
+                          className="rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500"
+                        >
+                          Disconnect
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -745,7 +967,7 @@ export default function App() {
       {/* Bottom status bar */}
       <footer className="flex h-9 shrink-0 items-center justify-between bg-red-800 px-4 text-[11px] text-red-100">
         <span className="truncate">{message || "Ready"}</span>
-        <span>DroidFix v1.0 • {devices.length} device(s)</span>
+        <span>DroidFix v1.1 • {devices.length} device(s)</span>
       </footer>
     </div>
   );
