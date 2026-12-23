@@ -126,6 +126,10 @@ func (a *App) DetectDevices() ([]Device, error) {
 	return devices, nil
 }
 
+func (a *App) RawAdbDevices() (string, error) {
+	return a.run(8*time.Second, a.adbPath, "devices", "-l")
+}
+
 func parseAdbDevices(out string) []Device {
 	result := []Device{}
 

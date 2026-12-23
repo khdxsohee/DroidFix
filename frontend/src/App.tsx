@@ -46,6 +46,7 @@ import {
   WirelessConnect,
   WirelessDisconnect,
   DiscoverWireless,
+  RawAdbDevices,
 } from "../wailsjs/go/main/App";
 
 type Tab = "device" | "wireless" | "drivers" | "apps" | "flash" | "report";
@@ -80,6 +81,7 @@ export default function App() {
   const [pairCode, setPairCode] = useState("");
   const [connectAddress, setConnectAddress] = useState("");
   const [wirelessServices, setWirelessServices] = useState<any[]>([]);
+  const [rawAdb, setRawAdb] = useState("");
 
   async function refresh() {
     try {
@@ -93,6 +95,20 @@ export default function App() {
       setMessage("Device scan complete");
     } catch (e: any) {
       setMessage(String(e));
+    }
+  }
+
+  async function pollDevices() {
+    try {
+      const d = await DetectDevices();
+      const list = Array.isArray(d) ? d : [];
+      setDevices(list);
+      setSelected((prev) => {
+        if (prev && list.some((x: any) => x.serial === prev.serial)) return prev;
+        return list[0] ?? null;
+      });
+    } catch {
+      // poll errors ignore
     }
   }
 
@@ -325,8 +341,22 @@ export default function App() {
     }
   }
 
+  async function loadRaw() {
+    try {
+      const out = await RawAdbDevices();
+      setRawAdb(String(out));
+    } catch (e: any) {
+      setRawAdb(String(e));
+    }
+  }
+
   useEffect(() => {
     refresh();
+  }, []);
+
+  useEffect(() => {
+    const t = setInterval(pollDevices, 3000);
+    return () => clearInterval(t);
   }, []);
 
   useEffect(() => {
@@ -740,6 +770,21 @@ export default function App() {
                     ))}
                   </div>
                 </div>
+
+                <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 className="text-base font-semibold text-slate-800">ADB raw output</h2>
+                    <button
+                      onClick={loadRaw}
+                      className="rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+                    >
+                      Read now
+                    </button>
+                  </div>
+                  <pre className="max-h-48 overflow-auto rounded-2xl bg-slate-900 p-4 text-[11px] leading-5 text-emerald-300">
+                    {rawAdb || "Press Read now to see exactly what adb detects."}
+                  </pre>
+                </div>
               </div>
             </div>
           )}
@@ -967,7 +1012,7 @@ export default function App() {
       {/* Bottom status bar */}
       <footer className="flex h-9 shrink-0 items-center justify-between bg-red-800 px-4 text-[11px] text-red-100">
         <span className="truncate">{message || "Ready"}</span>
-        <span>DroidFix v1.1 • {devices.length} device(s)</span>
+        <span>DroidFix v1.2 • {devices.length} device(s)</span>
       </footer>
     </div>
   );
