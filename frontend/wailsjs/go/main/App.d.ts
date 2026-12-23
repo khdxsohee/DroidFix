@@ -34,6 +34,8 @@ export function PickDirectory(arg1:string):Promise<string>;
 
 export function PickFile(arg1:string,arg2:string):Promise<string>;
 
+export function RawAdbDevices():Promise<string>;
+
 export function RebootADB(arg1:string,arg2:string):Promise<string>;
 
 export function RebootFastboot(arg1:string,arg2:string):Promise<string>;

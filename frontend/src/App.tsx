@@ -103,7 +103,7 @@ export default function App() {
       const d = await DetectDevices();
       const list = Array.isArray(d) ? d : [];
       setDevices(list);
-      setSelected((prev) => {
+      setSelected((prev: any) => {
         if (prev && list.some((x: any) => x.serial === prev.serial)) return prev;
         return list[0] ?? null;
       });

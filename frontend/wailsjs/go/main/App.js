@@ -66,6 +66,10 @@ export function PickFile(arg1, arg2) {
   return window['go']['main']['App']['PickFile'](arg1, arg2);
 }
 
+export function RawAdbDevices() {
+  return window['go']['main']['App']['RawAdbDevices']();
+}
+
 export function RebootADB(arg1, arg2) {
   return window['go']['main']['App']['RebootADB'](arg1, arg2);
 }
