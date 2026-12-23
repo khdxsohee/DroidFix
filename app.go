@@ -924,3 +924,101 @@ func (a *App) PickDirectory(title string) (string, error) {
 	}
 	return dir, nil
 }
+
+// -----------------------------
+// Wireless debugging
+// -----------------------------
+
+type WirelessService struct {
+	Name    string `json:"name"`
+	Service string `json:"service"`
+	Address string `json:"address"`
+}
+
+func (a *App) GetDeviceIp(serial string) (string, error) {
+	if serial == "" {
+		return "", errors.New("serial is required")
+	}
+
+	re := regexp.MustCompile(`src\s+(\d+\.\d+\.\d+\.\d+)`)
+
+	out := a.shell(serial, "ip", "route")
+	for _, line := range strings.Split(out, "\n") {
+		if strings.Contains(line, "wlan0") {
+			if m := re.FindStringSubmatch(line); len(m) > 1 {
+				return m[1], nil
+			}
+		}
+	}
+
+	if m := re.FindStringSubmatch(out); len(m) > 1 {
+		return m[1], nil
+	}
+
+	out2 := a.shell(serial, "ip", "addr", "show", "wlan0")
+	re2 := regexp.MustCompile(`inet\s+(\d+\.\d+\.\d+\.\d+)`)
+	if m := re2.FindStringSubmatch(out2); len(m) > 1 {
+		return m[1], nil
+	}
+
+	return "", errors.New("could not read device Wi-Fi IP")
+}
+
+func (a *App) EnableTcpip(serial string, port string) (string, error) {
+	if serial == "" {
+		return "", errors.New("serial is required")
+	}
+	if port == "" {
+		port = "5555"
+	}
+	return a.run(10*time.Second, a.adbPath, "-s", serial, "tcpip", port)
+}
+
+func (a *App) WirelessPair(address string, code string) (string, error) {
+	if address == "" || code == "" {
+		return "", errors.New("pairing address and code are required")
+	}
+	return a.run(20*time.Second, a.adbPath, "pair", address, code)
+}
+
+func (a *App) WirelessConnect(address string) (string, error) {
+	if address == "" {
+		return "", errors.New("address is required")
+	}
+	return a.run(15*time.Second, a.adbPath, "connect", address)
+}
+
+func (a *App) WirelessDisconnect(address string) (string, error) {
+	args := []string{"disconnect"}
+	if address != "" {
+		args = append(args, address)
+	}
+	return a.run(10*time.Second, a.adbPath, args...)
+}
+
+func (a *App) DiscoverWireless() ([]WirelessService, error) {
+	out, err := a.run(6*time.Second, a.adbPath, "mdns", "services")
+	if err != nil {
+		return nil, err
+	}
+
+	services := []WirelessService{}
+	lines := strings.Split(out, "\n")
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "adb_mdns") || strings.HasPrefix(line, "List of") {
+			continue
+		}
+
+		fields := strings.Fields(line)
+		if len(fields) >= 3 {
+			services = append(services, WirelessService{
+				Name:    fields[0],
+				Service: fields[1],
+				Address: fields[len(fields)-1],
+			})
+		}
+	}
+
+	return services, nil
+}
